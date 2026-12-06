@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜游星空 · 两套书写夜空的语言</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#050810;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif; color:#dfe7f5; }
+  #sky { position:absolute; inset:0; cursor:grab; }
+  #sky:active { cursor:grabbing; }
+
+  /* 顶部标题 */
+  #header { position:absolute; top:18px; left:24px; z-index:10; pointer-events:none; }
+  #header h1 { font-size:26px; font-weight:600; letter-spacing:6px; color:#f0e6c8;
+    text-shadow:0 0 18px rgba(240,214,150,.35); }
+  #header p { margin-top:6px; font-size:12px; letter-spacing:2px; color:#8fa3c8; }
+
+  /* 控制条 */
+  #controls { position:absolute; top:18px; right:24px; z-index:10; display:flex;
+    flex-direction:column; gap:10px; align-items:flex-end; }
+  .seg { display:flex; background:rgba(16,24,44,.75); border:1px solid rgba(120,150,210,.25);
+    border-radius:20px; overflow:hidden; backdrop-filter:blur(6px); }
+  .seg button { background:none; border:none; color:#93a5cc; padding:7px 16px; font-size:13px;
+    cursor:pointer; letter-spacing:2px; transition:all .25s; }
+  .seg button.on { background:rgba(240,214,150,.18); color:#f0e0b8; }
+  #search { background:rgba(16,24,44,.75); border:1px solid rgba(120,150,210,.25);
+    border-radius:18px; padding:7px 14px; color:#dfe7f5; font-size:13px; width:180px;
+    outline:none; backdrop-filter:blur(6px); }
+  #search::placeholder { color:#5a6c94; }
+
+  /* 信息面板 */
+  #panel { position:absolute; top:0; right:-380px; width:360px; height:100%; z-index:20;
+    background:linear-gradient(160deg, rgba(12,18,36,.96), rgba(8,12,26,.96));
+    border-left:1px solid rgba(150,170,220,.2); padding:76px 26px 26px;
+    transition:right .35s ease; overflow-y:auto; backdrop-filter:blur(10px); }
+  #panel.show { right:0; }
+  #panel .close { position:absolute; top:18px; right:20px; font-size:22px; color:#8fa3c8;
+    cursor:pointer; background:none; border:none; }
+  #panel h2 { font-size:24px; letter-spacing:3px; margin-bottom:4px; }
+  #panel .tag { display:inline-block; font-size:11px; padding:2px 10px; border-radius:10px;
+    margin:4px 6px 12px 0; letter-spacing:1px; }
+  .tag.zh { background:rgba(240,190,90,.16); color:#f0c878; border:1px solid rgba(240,190,90,.35); }
+  .tag.xs { background:rgba(110,170,255,.14); color:#9ec5ff; border:1px solid rgba(110,170,255,.3); }
+  .tag.grp { background:rgba(150,140,220,.14); color:#b9aef0; border:1px solid rgba(150,140,220,.3); }
+  #panel .kw { margin:10px 0 14px; line-height:2; }
+  #panel .kw span { font-size:12px; color:#a9bbdf; background:rgba(90,110,170,.15);
+    padding:3px 9px; border-radius:9px; margin-right:6px; }
+  #panel .story { font-size:13px; line-height:1.9; color:#c3cfe8; text-align:justify;
+    border-top:1px dashed rgba(150,170,220,.25); padding-top:14px; margin-top:6px; }
+  #panel h3 { font-size:14px; color:#8fa3c8; letter-spacing:2px; margin:18px 0 8px; font-weight:500; }
+  #panel .nb { display:flex; flex-wrap:wrap; gap:6px; }
+  #panel .nb span { font-size:12px; padding:4px 10px; border-radius:10px; cursor:pointer;
+    background:rgba(90,110,170,.18); color:#b8c8ea; transition:all .2s; }
+  #panel .nb span:hover { background:rgba(240,214,150,.25); color:#f0e0b8; }
+  #panel .nb i { font-style:normal; opacity:.55; margin-left:4px; font-size:10px; }
+
+  /* 图例 */
+  #legend { position:absolute; bottom:22px; left:24px; z-index:10; font-size:12px;
+    color:#8fa3c8; background:rgba(16,24,44,.6); padding:10px 16px; border-radius:12px;
+    border:1px solid rgba(120,150,210,.2); backdrop-filter:blur(6px); line-height:2; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px;
+    vertical-align:middle; }
+  .dot.zh { background:#f0c878; box-shadow:0 0 8px #f0c878; }
+  .dot.xs { background:#9ec5ff; box-shadow:0 0 8px #9ec5ff; }
+  #hint { position:absolute; bottom:22px; right:24px; z-index:10; font-size:11px;
+    color:#5a6c94; letter-spacing:1px; text-align:right; line-height:1.8; }
+  /* 文化接缝面板 */
+  #seamPanel { position:absolute; bottom:22px; left:50%; transform:translateX(-50%);
+    z-index:15; width:420px; max-height:44vh; overflow-y:auto; display:none;
+    background:rgba(12,18,36,.92); border:1px solid rgba(190,160,240,.3);
+    border-radius:14px; padding:16px 20px; backdrop-filter:blur(10px); }
+  #seamPanel.show { display:block; }
+  #seamPanel h4 { font-size:14px; color:#e5d5f5; letter-spacing:2px; margin-bottom:6px; }
+  #seamPanel .how { font-size:11px; color:#8fa3c8; line-height:1.7; margin-bottom:10px;
+    border-bottom:1px dashed rgba(150,140,220,.25); padding-bottom:8px; }
+  .seamrow { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:12px; }
+  .seamrow .nm { width:132px; color:#e8eeff; flex-shrink:0; }
+  .seamrow .bar { flex:1; height:7px; background:rgba(90,110,170,.2); border-radius:4px;
+    overflow:hidden; }
+  .seamrow .bar i { display:block; height:100%;
+    background:linear-gradient(90deg,#f0c878,#9ec5ff); border-radius:4px; }
+  .seamrow .v { width:38px; font-size:11px; color:#a9bbdf; text-align:right; flex-shrink:0; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<div id="header">
+  <h1>夜 游 星 空</h1>
+  <p>中国星官 × 西方星座 —— 两种文明书写同一片夜空的语义星图（UMAP 降维投影）</p>
+</div>
+
+<div id="controls">
+  <input id="search" placeholder="搜索星官 / 星座…">
+  <div class="seg" id="cultureSeg">
+    <button data-v="all" class="on">全部</button>
+    <button data-v="中">中国星官</button>
+    <button data-v="西">西方星座</button>
+  </div>
+  <div class="seg" id="seamSeg">
+    <button data-v="off" class="on">普通模式</button>
+    <button data-v="on">文化接缝</button>
+  </div>
+</div>
+
+<div id="panel">
+  <button class="close">×</button>
+  <h2 id="pName"></h2>
+  <div id="pTags"></div>
+  <div class="kw" id="pKw"></div>
+  <div class="story" id="pStory"></div>
+  <h3>语义近邻（文档余弦相似度）</h3>
+  <div class="nb" id="pNb"></div>
+</div>
+
+<div id="legend">
+  <span class="dot zh"></span>中国星官（语义空间中的位置）<br>
+  <span class="dot xs"></span>西方星座 &nbsp;·&nbsp; 光点越大 = 文本体量越大<br>
+  <span style="color:#d6bef0">┄┄</span> 虚线 = 跨文化对应（该星官在88星座中属于此座）<br>
+  点击星点阅读故事 · 滚轮缩放 · 拖拽平移
+</div>
+<div id="hint">数据：中文维基百科 198 篇（星官98+星座88+概述12，繁简归一）<br>
+方法：TF-IDF 加权词向量均值 → UMAP 投影（random_state=42 可复现）<br>
+相邻度按高维余弦相似度计算，非二维图面距离</div>
+
+<!-- 文化接缝说明面板 -->
+<div id="seamPanel">
+  <h4>文化接缝 · 同一颗亮星，两套名字</h4>
+  <p class="how">词对由天文学事实选出（物理上是同一颗亮星）；<br>相似度 = 自训 Word2Vec 词向量余弦，越高说明两套叙事在语义上越近。</p>
+  <div id="seamList"></div>
+</div>
+
+<script>
+let DATA = null, view = {x:0, y:0, k:1}, filter = 'all', seamMode = false;
+let selected = null, hoverNode = null, searchHit = null;
+const canvas = document.getElementById('sky'), ctx = canvas.getContext('2d');
+
+function resize(){ canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
+  canvas.style.width = innerWidth+'px'; canvas.style.height = innerHeight+'px';
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); draw(); }
+addEventListener('resize', resize);
+
+fetch('data/stars.json').then(r=>r.json()).then(d=>{ DATA = d;
+  // 初始视图适配
+  view.k = Math.min(innerWidth, innerHeight) * 0.92;
+  view.x = innerWidth/2 - view.k/2; view.y = innerHeight/2 - view.k/2;
+  fillSeamPanel();
+  resize(); });
+
+const ZH = '#f0c878', XS = '#9ec5ff';
+function pos(n){ return [view.x + n.x*view.k, view.y + n.y*view.k]; }
+function visible(n){ return filter==='all' || n.culture===filter; }
+function seamNames(){
+  const s = new Set();
+  if (DATA) for (const i of (DATA.seam_nodes||[])) s.add(DATA.nodes[i].name);
+  return s;
+}
+
+let tw = 0;
+function draw(){
+  if (!DATA) return;
+  tw += 0.03;
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  // 背景渐变
+  const g = ctx.createRadialGradient(innerWidth*.5,innerHeight*.4,80, innerWidth*.5,innerHeight*.5,innerWidth*.9);
+  g.addColorStop(0,'#0b1226'); g.addColorStop(1,'#050810');
+  ctx.fillStyle = g; ctx.fillRect(0,0,innerWidth,innerHeight);
+
+  const seams = seamMode ? seamNames() : new Set();
+  // 跨文化连线（知识图谱"对应星座"事实边：某星官在88星座中属于某座）
+  const kgAlpha = seamMode ? 0.55 : 0.12;
+  ctx.setLineDash([5,4]);
+  for (const e of (DATA.kg_edges||[])){
+    const a = DATA.nodes[e.s], b = DATA.nodes[e.t];
+    if (!visible(a)||!visible(b)) continue;
+    const [x1,y1]=pos(a),[x2,y2]=pos(b);
+    ctx.strokeStyle = `rgba(214,190,240,${kgAlpha})`;
+    ctx.lineWidth = seamMode?1.4:0.8;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    if (seamMode){  // 连线中点标注
+      ctx.fillStyle='rgba(214,190,240,.85)'; ctx.font='10px "Microsoft YaHei"';
+      ctx.textAlign='center';
+      ctx.fillText('同属', (x1+x2)/2, (y1+y2)/2 - 3);
+    }
+  }
+  ctx.setLineDash([]);
+  // 连线（选中时画邻居边；接缝模式下画接缝相关边）
+  if (selected){
+    ctx.lineWidth = 1;
+    for (const e of DATA.edges){
+      if (e.s===selected.id || e.t===selected.id){
+        const a = DATA.nodes[e.s], b = DATA.nodes[e.t];
+        if (!visible(a)||!visible(b)) continue;
+        const [x1,y1]=pos(a),[x2,y2]=pos(b);
+        ctx.strokeStyle = `rgba(190,205,240,${0.10+e.w*0.35})`;
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      }
+    }
+  }
+  // 星点
+  for (const n of DATA.nodes){
+    if (!visible(n)) continue;
+    const [x,y] = pos(n);
+    const isSeam = seamMode && seams.has(n.name);
+    if (seamMode && !isSeam) { ctx.globalAlpha = .08; }
+    const base = n.culture==='中' ? ZH : XS;
+    const r = 1.6 + n.mag*1.5 + (Math.sin(tw + n.id)*0.25);
+    const glow = (selected&&selected.id===n.id)||(hoverNode&&hoverNode.id===n.id)||
+                 (searchHit&&searchHit.id===n.id)||isSeam;
+    // 光晕
+    const rg = ctx.createRadialGradient(x,y,0,x,y,r*(glow?6:3.5));
+    rg.addColorStop(0, base); rg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha = (seamMode&&!isSeam)? .06 : (glow? .95 : .55);
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(x,y,r*(glow?6:3.5),0,7); ctx.fill();
+    // 星核
+    ctx.globalAlpha = (seamMode&&!isSeam)? .15 : 1;
+    ctx.fillStyle = glow ? '#fff' : base;
+    ctx.beginPath(); ctx.arc(x,y,glow?r*1.15:r,0,7); ctx.fill();
+    // 标签：选中/悬停/搜索命中/接缝
+    if (glow){
+      ctx.globalAlpha = 1; ctx.fillStyle = glow ? '#f5eedd' : base;
+      ctx.font = '12px "Microsoft YaHei"'; ctx.textAlign='center';
+      ctx.fillText(n.name, x, y - r - 8);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// 交互：拖拽 / 缩放 / 点击
+let drag = null;
+canvas.addEventListener('mousedown', e=>{ drag = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y, moved:false}; });
+addEventListener('mousemove', e=>{
+  if (drag){
+    const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+    if (Math.abs(dx)+Math.abs(dy) > 4) drag.moved = true;
+    view.x = drag.vx+dx; view.y = drag.vy+dy; draw();
+  } else {
+    hoverNode = pick(e.clientX, e.clientY); canvas.style.cursor = hoverNode?'pointer':'grab'; draw();
+  }
+});
+addEventListener('mouseup', e=>{
+  if (drag && !drag.moved){
+    const n = pick(e.clientX, e.clientY);
+    if (n) select(n); else { selected=null; document.getElementById('panel').classList.remove('show'); draw(); }
+  }
+  drag = null;
+});
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const f = e.deltaY<0 ? 1.12 : 0.89;
+  const mx = e.clientX, my = e.clientY;
+  view.x = mx - (mx-view.x)*f; view.y = my - (my-view.y)*f;
+  view.k *= f; draw();
+}, {passive:false});
+
+function pick(mx,my){
+  if (!DATA) return null;
+  let best=null, bd=14;
+  for (const n of DATA.nodes){
+    if (!visible(n)) continue;
+    const [x,y]=pos(n);
+    const d = Math.hypot(x-mx, y-my);
+    if (d < bd){ bd=d; best=n; }
+  }
+  return best;
+}
+
+function select(n){
+  selected = n; searchHit = null;
+  document.getElementById('pName').textContent = n.name;
+  const tags = document.getElementById('pTags');
+  tags.innerHTML = `<span class="tag ${n.culture==='中'?'zh':'xs'}">${n.culture==='中'?'中国星官':'西方星座'}</span>` +
+                   (n.group && n.group!=='未标属' ? `<span class="tag grp">${n.group}</span>` : '');
+  document.getElementById('pKw').innerHTML = n.keywords.map(k=>`<span>${k}</span>`).join('');
+  document.getElementById('pStory').textContent = n.story + '…';
+  // 邻居
+  const nb = [];
+  for (const e of DATA.edges){
+    if (e.s===n.id) nb.push([e.t, e.w]);
+    else if (e.t===n.id) nb.push([e.s, e.w]);
+  }
+  nb.sort((a,b)=>b[1]-a[1]);
+  document.getElementById('pNb').innerHTML = nb.slice(0,12).map(([i,w])=>{
+    const m = DATA.nodes[i];
+    return `<span data-i="${i}">${m.name}<i>${w.toFixed(2)}</i></span>`;
+  }).join('');
+  document.querySelectorAll('#pNb span').forEach(el=>{
+    el.onclick = ()=> select(DATA.nodes[+el.dataset.i]);
+  });
+  document.getElementById('panel').classList.add('show');
+  draw();
+}
+document.querySelector('#panel .close').onclick = ()=>{
+  selected=null; document.getElementById('panel').classList.remove('show'); draw(); };
+
+// 控制
+document.querySelectorAll('#cultureSeg button').forEach(b=> b.onclick = ()=>{
+  document.querySelectorAll('#cultureSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); filter = b.dataset.v; draw(); });
+document.querySelectorAll('#seamSeg button').forEach(b=> b.onclick = ()=>{
+  document.querySelectorAll('#seamSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); seamMode = b.dataset.v==='on';
+  document.getElementById('seamPanel').classList.toggle('show', seamMode);
+  draw(); });
+
+// 填充接缝词对列表
+function fillSeamPanel(){
+  if (!DATA || !DATA.seam) return;
+  const el = document.getElementById('seamList');
+  el.innerHTML = DATA.seam.map(p=>
+    `<div class="seamrow"><span class="nm">${p.zh} ↔ ${p.xs}</span>
+     <span class="bar"><i style="width:${Math.round(p.sim*100)}%"></i></span>
+     <span class="v">${p.sim.toFixed(2)}</span></div>`).join('');
+}
+
+let searchTimer = null;
+document.getElementById('search').addEventListener('input', e=>{
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=>{
+    const q = e.target.value.trim();
+    searchHit = null;
+    if (q && DATA){
+      const hit = DATA.nodes.find(n=> n.name.includes(q));
+      if (hit){ searchHit = hit;
+        // 视图居中到目标
+        view.k = Math.max(view.k, Math.min(innerWidth,innerHeight)*0.9);
+        view.x = innerWidth/2 - hit.x*view.k; view.y = innerHeight/2 - hit.y*view.k; }
+    }
+    draw();
+  }, 250);
+});
+
+// 闪烁动画
+(function loop(){ draw(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

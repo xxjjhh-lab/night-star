@@ -276,12 +276,15 @@ function select(n){
                    (n.group && n.group!=='未标属' ? `<span class="tag grp">${n.group}</span>` : '');
   document.getElementById('pKw').innerHTML = n.keywords.map(k=>`<span>${k}</span>`).join('');
   document.getElementById('pStory').textContent = n.story + '…';
-  // 邻居
-  const nb = [];
+  // 邻居：Top5 边是双向存储的，按节点合并，避免同一名称重复显示
+  const nbMap = new Map();
   for (const e of DATA.edges){
-    if (e.s===n.id) nb.push([e.t, e.w]);
-    else if (e.t===n.id) nb.push([e.s, e.w]);
+    let other = null;
+    if (e.s===n.id) other = e.t;
+    else if (e.t===n.id) other = e.s;
+    if (other !== null) nbMap.set(other, Math.max(nbMap.get(other) || 0, e.w));
   }
+  const nb = [...nbMap.entries()];
   nb.sort((a,b)=>b[1]-a[1]);
   document.getElementById('pNb').innerHTML = nb.slice(0,12).map(([i,w])=>{
     const m = DATA.nodes[i];
